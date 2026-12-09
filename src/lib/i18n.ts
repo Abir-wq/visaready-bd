@@ -16,6 +16,7 @@ export function num(n: number, lang: Lang): string {
 
 export const ui = {
   // Page
+  heroTitle: { en: "Japan visa, ready on time", bn: "সময়মতো জাপান ভিসার প্রস্তুতি" },
   appDescription: {
     en: "Japan visa planner for Bangladeshi applicants. Set your travel date to see your deadlines, then tick off each document as you get it ready.",
     bn: "বাংলাদেশি আবেদনকারীদের জন্য জাপান ভিসা পরিকল্পনা। যাত্রার তারিখ দিয়ে শেষ তারিখগুলো দেখুন, তারপর প্রতিটি কাগজ প্রস্তুত হলে টিক দিন।",
@@ -46,9 +47,11 @@ export const ui = {
   canDoNow: { en: "Can do now", bn: "এখনই করা যায়" },
   today: { en: "today", bn: "আজ" },
 
-  // Checklist
+  // Readiness and checklist
   visaReadiness: { en: "Visa readiness", bn: "ভিসা প্রস্তুতি" },
-  required: { en: "required", bn: "আবশ্যক" },
+  ready: { en: "ready", bn: "প্রস্তুত" },
+  visaTypeLabel: { en: "Visa type", bn: "ভিসার ধরন" },
+  documentsTitle: { en: "Your documents", bn: "আপনার কাগজপত্র" },
   aiDemoTitle: { en: "AI check is a demo.", bn: "AI যাচাই একটি ডেমো।" },
   aiDemoBody: {
     en: "Files are sent to Google's Gemini API free tier, where Google may use them to improve its products and human reviewers may read them. Don't upload real passports or bank statements.",

@@ -153,7 +153,16 @@ export function DocumentCheck({
       )}
 
       {state.status === "done" && (
-        <div className="flex flex-col gap-1.5 rounded-lg bg-muted/60 p-3" aria-live="polite">
+        <div
+          className={`flex flex-col gap-1.5 rounded-lg border p-3 ${
+            state.result.verdict === "looks_ok"
+              ? "border-field/25 bg-secondary/60"
+              : state.result.verdict === "unreadable"
+                ? "border-border bg-muted/60"
+                : "border-destructive/25 bg-destructive/5"
+          }`}
+          aria-live="polite"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={VERDICT_LABEL[state.result.verdict].variant}>
               {VERDICT_LABEL[state.result.verdict].text[lang]}

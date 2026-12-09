@@ -54,6 +54,14 @@ function MilestoneBadge({
   return <Badge variant="outline">{relative(days, lang)}</Badge>;
 }
 
+// Dot colour on the timeline line = the state of that step.
+function dotClass(milestone: Milestone, days: number) {
+  if (milestone.kind === "travel") return "bg-sun";
+  if (milestone.kind === "deadline" && days < 0) return "bg-destructive";
+  if (milestone.kind === "deadline" && days <= 3) return "bg-amber";
+  return "bg-field";
+}
+
 export function Timeline() {
   const [lang] = useLang();
   const [travelDate, setTravelDate] = useLocalState<string>("visaready:travelDate", "");
@@ -68,7 +76,7 @@ export function Timeline() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{ui.deadlinesTitle[lang]}</CardTitle>
+        <CardTitle className="text-2xl font-semibold">{ui.deadlinesTitle[lang]}</CardTitle>
         <CardDescription>{ui.deadlinesDescription[lang]}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -90,16 +98,22 @@ export function Timeline() {
         )}
 
         {milestones.length > 0 && (
-          <ol className="flex flex-col gap-3">
+          <ol className="relative flex flex-col gap-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:bg-border">
             {milestones.map((milestone) => {
               const days = daysFrom(today, milestone.date);
               return (
                 <li
                   key={milestone.id}
-                  className="flex items-start justify-between gap-3 border-l-2 pl-3"
+                  className="relative flex items-start justify-between gap-3 pl-7"
                 >
+                  <span
+                    aria-hidden
+                    className={`absolute top-1.5 left-0 size-3 rounded-full ring-4 ring-card ${dotClass(milestone, days)}`}
+                  />
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium">{milestone.title[lang]}</span>
+                    <span className="font-heading text-base font-medium">
+                      {milestone.title[lang]}
+                    </span>
                     <span className="text-sm tabular-nums">
                       {formatDate(milestone.date, lang)}
                     </span>
