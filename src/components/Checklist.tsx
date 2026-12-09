@@ -1,0 +1,97 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import {
+  documentsFor,
+  visaTypes,
+  type Progress as DoneMap,
+  type VisaType,
+} from "@/data/visaRules";
+import { useLocalState } from "@/lib/useLocalState";
+
+export function Checklist() {
+  const [visaType, setVisaType] = useLocalState<VisaType>(
+    "visaready:visaType",
+    "sightseeing"
+  );
+  const [done, setDone] = useLocalState<DoneMap>("visaready:done", {});
+
+  const docs = documentsFor(visaType);
+  const required = docs.filter((doc) => !doc.optional);
+  const requiredDone = required.filter((doc) => done[doc.id]).length;
+  const percent =
+    required.length === 0 ? 0 : Math.round((requiredDone / required.length) * 100);
+
+  function toggle(id: string, checked: boolean) {
+    setDone((prev) => ({ ...prev, [id]: checked }));
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Visa type: only 3 options, so show all of them as buttons */}
+      <div className="flex flex-wrap gap-2">
+        {visaTypes.map((type) => (
+          <Button
+            key={type.id}
+            variant={type.id === visaType ? "default" : "outline"}
+            onClick={() => setVisaType(type.id)}
+          >
+            {type.label.en}
+          </Button>
+        ))}
+      </div>
+
+      {/* Progress counts required documents only */}
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-between text-sm">
+          <span className="font-medium">Visa readiness</span>
+          <span className="text-muted-foreground tabular-nums">
+            {requiredDone}/{required.length} required · {percent}%
+          </span>
+        </div>
+        <Progress value={percent} />
+      </div>
+
+      <ul className="flex flex-col gap-3">
+        {docs.map((doc) => (
+          <li key={doc.id}>
+            <Card size="sm">
+              <CardContent className="flex gap-3">
+                <Checkbox
+                  id={doc.id}
+                  className="mt-1"
+                  checked={Boolean(done[doc.id])}
+                  onCheckedChange={(checked) => toggle(doc.id, checked)}
+                />
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor={doc.id} className="font-medium">
+                      {doc.title.en}
+                    </label>
+                    {doc.optional && <Badge variant="outline">If applicable</Badge>}
+                    {doc.copies === "original+copy" && (
+                      <Badge variant="secondary">Original + 1 copy</Badge>
+                    )}
+                  </div>
+                  <p className="text-muted-foreground">{doc.details.en}</p>
+                  <a
+                    href={doc.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-fit text-xs underline underline-offset-4 text-muted-foreground hover:text-foreground"
+                  >
+                    Official source
+                  </a>
+                </div>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
