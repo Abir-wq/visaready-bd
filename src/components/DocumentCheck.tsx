@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { DocumentRule, VisaType } from "@/data/visaRules";
+import type { DocumentRule, Text, VisaType } from "@/data/visaRules";
 import type { CheckResult, Verdict } from "@/lib/checkDocument";
+import { ui, type Lang } from "@/lib/i18n";
 
 const MAX_BYTES = 4 * 1024 * 1024; // same limit as the server
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
@@ -13,32 +14,39 @@ type State =
   | { status: "idle" }
   | { status: "checking"; fileName: string }
   | { status: "done"; fileName: string; result: CheckResult }
-  | { status: "error"; message: string };
+  // Browser errors are stored in both languages (Text) so they follow the switch;
+  // server errors arrive already in the language that was asked for (string).
+  | { status: "error"; message: Text | string };
 
 const VERDICT_LABEL: Record<
   Verdict,
-  { text: string; variant: "secondary" | "destructive" | "outline" }
+  { text: Text; variant: "secondary" | "destructive" | "outline" }
 > = {
-  looks_ok: { text: "Looks OK", variant: "secondary" },
-  has_issues: { text: "Issues found", variant: "destructive" },
-  wrong_document: { text: "Wrong document?", variant: "destructive" },
-  unreadable: { text: "Could not read", variant: "outline" },
+  looks_ok: { text: ui.verdictLooksOk, variant: "secondary" },
+  has_issues: { text: ui.verdictHasIssues, variant: "destructive" },
+  wrong_document: { text: ui.verdictWrongDocument, variant: "destructive" },
+  unreadable: { text: ui.verdictUnreadable, variant: "outline" },
 };
 
-function platformError(status: number): string {
-  if (status === 413) return "The file is too large for the server. Try a smaller image.";
-  if (status === 504) return "The AI took too long to answer. Please try again.";
-  return `The server returned an error (${status}). Please try again.`;
+function platformError(status: number): Text {
+  if (status === 413) return ui.errServerTooLarge;
+  if (status === 504) return ui.errTimeout;
+  return {
+    en: `${ui.errServer.en} (${status})`,
+    bn: `${ui.errServer.bn} (${status})`,
+  };
 }
 
 export function DocumentCheck({
   docId,
   visaType,
   samples,
+  lang,
 }: {
   docId: string;
   visaType: VisaType;
   samples?: DocumentRule["samples"];
+  lang: Lang;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ status: "idle" });
@@ -53,14 +61,14 @@ export function DocumentCheck({
       const name = url.split("/").pop() ?? "sample.png";
       await check(new File([blob], name, { type: blob.type || "image/png" }));
     } catch {
-      setState({ status: "error", message: "Could not load the sample file. Please try again." });
+      setState({ status: "error", message: ui.errSampleLoad });
     }
   }
 
   async function check(file: File) {
     // Check size in the browser first: instant feedback, no wasted upload.
     if (file.size > MAX_BYTES) {
-      setState({ status: "error", message: "The file is too large. The limit is 4 MB." });
+      setState({ status: "error", message: ui.errTooLarge });
       return;
     }
     setState({ status: "checking", fileName: file.name });
@@ -68,6 +76,7 @@ export function DocumentCheck({
     const body = new FormData();
     body.append("docId", docId);
     body.append("visaType", visaType);
+    body.append("lang", lang); // the AI answers in the reader's language
     body.append("file", file);
 
     try {
@@ -89,11 +98,13 @@ export function DocumentCheck({
       }
     } catch {
       // fetch itself failed: the request never reached the server
-      setState({ status: "error", message: "Network error. Check your connection and try again." });
+      setState({ status: "error", message: ui.errNetwork });
     } finally {
       if (inputRef.current) inputRef.current.value = ""; // allow re-checking the same file
     }
   }
+
+  const checking = state.status === "checking";
 
   return (
     <div className="mt-1 flex flex-col gap-2">
@@ -111,26 +122,26 @@ export function DocumentCheck({
         <Button
           variant="outline"
           size="sm"
-          disabled={state.status === "checking"}
+          disabled={checking}
           onClick={() => inputRef.current?.click()}
         >
-          {state.status === "checking" ? "Checking… (up to 30 s)" : "Check a file with AI"}
+          {checking ? ui.checking[lang] : ui.checkWithAi[lang]}
         </Button>
 
         {samples && samples.length > 0 && (
           <>
-            <span className="text-xs text-muted-foreground">or try a sample:</span>
+            <span className="text-xs text-muted-foreground">{ui.orTrySample[lang]}</span>
             {samples.map((sample) => (
               <Button
                 key={sample.url}
                 variant="secondary"
                 size="sm"
-                disabled={state.status === "checking"}
+                disabled={checking}
                 onClick={() => checkSample(sample.url)}
               >
-                {sample.label.en}
+                {sample.label[lang]}
                 <span className="text-muted-foreground">
-                  ({sample.expected === "pass" ? "should pass" : "should fail"})
+                  {sample.expected === "pass" ? ui.shouldPass[lang] : ui.shouldFail[lang]}
                 </span>
               </Button>
             ))}
@@ -138,13 +149,17 @@ export function DocumentCheck({
         )}
       </div>
 
-      {state.status === "error" && <p className="text-xs text-destructive">{state.message}</p>}
+      {state.status === "error" && (
+        <p className="text-xs text-destructive">
+          {typeof state.message === "string" ? state.message : state.message[lang]}
+        </p>
+      )}
 
       {state.status === "done" && (
         <div className="flex flex-col gap-1.5 rounded-lg bg-muted/60 p-3" aria-live="polite">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={VERDICT_LABEL[state.result.verdict].variant}>
-              {VERDICT_LABEL[state.result.verdict].text}
+              {VERDICT_LABEL[state.result.verdict].text[lang]}
             </Badge>
             <span className="truncate text-xs text-muted-foreground">{state.fileName}</span>
           </div>
@@ -156,9 +171,7 @@ export function DocumentCheck({
               ))}
             </ul>
           )}
-          <p className="text-xs text-muted-foreground">
-            AI can make mistakes. Always compare with the official source.
-          </p>
+          <p className="text-xs text-muted-foreground">{ui.aiCanBeWrong[lang]}</p>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@
 // They are our estimates for planning, NOT official embassy rules.
 
 import { documents, type Text } from "@/data/visaRules";
+import { num } from "@/lib/i18n";
 
 // Processing at VFS Dhaka usually takes about 5-10 working days.
 // We plan for the slow case (10 working days = about 14 calendar days)
@@ -74,7 +75,7 @@ export function buildTimeline(travelDate: string): Milestone[] {
       title: { en: "Photos: taken no earlier than", bn: "ছবি তোলার সবচেয়ে আগের তারিখ" },
       details: {
         en: `Photos must be under ${PHOTO_MAX_AGE_MONTHS} months old when you submit.`,
-        bn: `জমা দেওয়ার সময় ছবি ${PHOTO_MAX_AGE_MONTHS} মাসের বেশি পুরনো হতে পারবে না।`,
+        bn: `জমা দেওয়ার সময় ছবি ${num(PHOTO_MAX_AGE_MONTHS, "bn")} মাসের বেশি পুরনো হতে পারবে না।`,
       },
     },
     {

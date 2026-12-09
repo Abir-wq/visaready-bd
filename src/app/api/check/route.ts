@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { documents, visaTypes, type VisaType } from "@/data/visaRules";
+import { documents, visaTypes, type Text, type VisaType } from "@/data/visaRules";
 import { CheckerError, checkDocument } from "@/lib/checkDocument";
+import { isLang, ui, type Lang } from "@/lib/i18n";
 import { isRateLimited } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -11,22 +12,22 @@ export const maxDuration = 60;
 const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-function fail(status: number, error: string) {
-  return NextResponse.json({ error }, { status });
+function fail(status: number, error: Text, lang: Lang) {
+  return NextResponse.json({ error: error[lang] }, { status });
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip)) {
-    return fail(429, "Too many checks in a short time. Please wait a few minutes.");
-  }
-
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return fail(400, "The upload could not be read.");
+    return fail(400, ui.errBadUpload, "en");
   }
+  const requestedLang = form.get("lang");
+  const lang: Lang = isLang(requestedLang) ? requestedLang : "en";
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (isRateLimited(ip)) return fail(429, ui.errRateLimited, lang);
 
   // Never trust the browser: validate every field on the server.
   const rule = documents.find((doc) => doc.id === form.get("docId"));
@@ -35,12 +36,10 @@ export async function POST(request: Request) {
     | undefined;
   const file = form.get("file");
 
-  if (!rule || !visaType) return fail(400, "Unknown document or visa type.");
-  if (!(file instanceof File)) return fail(400, "No file was uploaded.");
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    return fail(415, "Please upload a JPG, PNG, WEBP image or a PDF.");
-  }
-  if (file.size > MAX_BYTES) return fail(413, "The file is too large. The limit is 4 MB.");
+  if (!rule || !visaType) return fail(400, ui.errUnknownDoc, lang);
+  if (!(file instanceof File)) return fail(400, ui.errNoFile, lang);
+  if (!ALLOWED_TYPES.includes(file.type)) return fail(415, ui.errFileType, lang);
+  if (file.size > MAX_BYTES) return fail(413, ui.errTooLarge, lang);
 
   const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
 
@@ -48,11 +47,14 @@ export async function POST(request: Request) {
     const result = await checkDocument({
       rule,
       visaType,
+      lang,
       file: { base64, mimeType: file.type },
     });
     return NextResponse.json({ result });
   } catch (error) {
-    if (error instanceof CheckerError) return fail(error.status, error.message);
-    return fail(500, "Something went wrong. Please try again.");
+    if (error instanceof CheckerError) {
+      return NextResponse.json({ error: error.messageIn(lang) }, { status: error.status });
+    }
+    return fail(500, ui.errGeneric, lang);
   }
 }
