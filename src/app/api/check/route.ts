@@ -4,7 +4,8 @@ import { CheckerError, checkDocument } from "@/lib/checkDocument";
 import { isRateLimited } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
-export const maxDuration = 30; // seconds; AI calls on images can take a while
+// Seconds. One AI call can take ~15 s, and we allow up to 3 attempts.
+export const maxDuration = 60;
 
 // Vercel rejects request bodies over ~4.5 MB, so we stop a little below that.
 const MAX_BYTES = 4 * 1024 * 1024;

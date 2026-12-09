@@ -114,7 +114,7 @@ export function DocumentCheck({
           disabled={state.status === "checking"}
           onClick={() => inputRef.current?.click()}
         >
-          {state.status === "checking" ? "Checking…" : "Check a file with AI"}
+          {state.status === "checking" ? "Checking… (up to 30 s)" : "Check a file with AI"}
         </Button>
 
         {samples && samples.length > 0 && (

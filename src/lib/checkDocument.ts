@@ -103,7 +103,21 @@ export async function checkDocument(input: {
     throw new CheckerError(503, "The AI checker is not set up yet.");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      timeout: 20_000, // per attempt, in ms
+      // Google's free tier is sometimes briefly overloaded (503). Retry those
+      // automatically with a short pause, but NOT 429 (quota used up), because
+      // retrying a used-up quota only wastes time.
+      retryOptions: {
+        attempts: 3,
+        initialDelay: 1,
+        maxDelay: 4,
+        httpStatusCodes: [500, 502, 503, 504],
+      },
+    },
+  });
 
   try {
     const response = await ai.models.generateContent({
@@ -127,6 +141,12 @@ export async function checkDocument(input: {
     if (error instanceof CheckerError) throw error;
     if (error instanceof ApiError && error.status === 429) {
       throw new CheckerError(429, "The free AI quota is used up for now. Please try again later.");
+    }
+    if (error instanceof ApiError && error.status === 503) {
+      throw new CheckerError(
+        503,
+        "Google's AI service is busy right now. Please try again in a minute."
+      );
     }
     // Log Google's error message (it never contains the uploaded file).
     const detail =
