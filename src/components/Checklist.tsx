@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DocumentCheck } from "@/components/DocumentCheck";
 import { Progress } from "@/components/ui/progress";
 import {
   documentsFor,
@@ -56,6 +57,35 @@ export function Checklist() {
         <Progress value={percent} />
       </div>
 
+      {/* Honest privacy notice: the free AI tier may use uploads to improve Google's products */}
+      <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+        <p>
+          <span className="font-medium text-foreground">AI check is a demo.</span> Files are
+          sent to Google&apos;s Gemini API free tier, where Google may use them to improve its
+          products and human reviewers may read them. Don&apos;t upload real passports or bank
+          statements.
+        </p>
+        <p className="mt-1">
+          Try it with a sample flight booking:{" "}
+          <a
+            className="underline underline-offset-4 hover:text-foreground"
+            href="/samples/sample-flight-one-way.png"
+            download
+          >
+            one-way
+          </a>{" "}
+          (should fail) or{" "}
+          <a
+            className="underline underline-offset-4 hover:text-foreground"
+            href="/samples/sample-flight-round-trip.png"
+            download
+          >
+            round trip
+          </a>{" "}
+          (should pass). Upload it on &ldquo;Return flight booking&rdquo; below.
+        </p>
+      </div>
+
       <ul className="flex flex-col gap-3">
         {docs.map((doc) => (
           <li key={doc.id}>
@@ -86,6 +116,7 @@ export function Checklist() {
                   >
                     Official source
                   </a>
+                  <DocumentCheck docId={doc.id} visaType={visaType} />
                 </div>
               </CardContent>
             </Card>
