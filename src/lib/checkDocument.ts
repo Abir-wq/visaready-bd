@@ -128,8 +128,25 @@ export async function checkDocument(input: {
     if (error instanceof ApiError && error.status === 429) {
       throw new CheckerError(429, "The free AI quota is used up for now. Please try again later.");
     }
-    // Log the error type only: never log the uploaded file.
-    console.error("AI check failed:", error instanceof ApiError ? error.status : error);
-    throw new CheckerError(502, "The AI checker could not process this file. Please try again.");
+    // Log Google's error message (it never contains the uploaded file).
+    const detail =
+      error instanceof ApiError
+        ? `${error.status}: ${error.message}`
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    console.error("AI check failed:", detail);
+    // While developing, show the full reason on screen. On the live site, show only
+    // Google's status code: harmless for users, but enough to debug from a screenshot.
+    const hint =
+      process.env.NODE_ENV === "development"
+        ? ` [dev: ${detail.slice(0, 400)}]`
+        : error instanceof ApiError
+          ? ` (code ${error.status})`
+          : "";
+    throw new CheckerError(
+      502,
+      `The AI checker could not process this file. Please try again.${hint}`
+    );
   }
 }

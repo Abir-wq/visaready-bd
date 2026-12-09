@@ -18,6 +18,8 @@ export type DocumentRule = {
     roundTrip?: boolean; // e.g. flight booking must be two-way
   };
   sourceUrl: string;
+  // Fake, clearly labelled files so anyone can test the AI check in one click.
+  samples?: { label: Text; url: string; expected: "pass" | "fail" }[];
 };
 
 export const visaTypes: { id: VisaType; label: Text }[] = [
@@ -90,6 +92,18 @@ export const documents: DocumentRule[] = [
     copies: "original+copy",
     checks: { roundTrip: true },
     sourceUrl: REQUIRED_DOCS,
+    samples: [
+      {
+        label: { en: "One-way booking", bn: "একমুখী বুকিং" },
+        url: "/samples/sample-flight-one-way.png",
+        expected: "fail",
+      },
+      {
+        label: { en: "Round-trip booking", bn: "রিটার্ন বুকিং" },
+        url: "/samples/sample-flight-round-trip.png",
+        expected: "pass",
+      },
+    ],
   },
   {
     id: "hotel-booking",

@@ -66,29 +66,20 @@ export function Checklist() {
           statements.
         </p>
         <p className="mt-1">
-          Try it with a sample flight booking:{" "}
+          <span className="font-medium text-foreground">Quick test:</span> go to{" "}
           <a
             className="underline underline-offset-4 hover:text-foreground"
-            href="/samples/sample-flight-one-way.png"
-            download
+            href="#doc-flight-booking"
           >
-            one-way
+            Return flight booking
           </a>{" "}
-          (should fail) or{" "}
-          <a
-            className="underline underline-offset-4 hover:text-foreground"
-            href="/samples/sample-flight-round-trip.png"
-            download
-          >
-            round trip
-          </a>{" "}
-          (should pass). Upload it on &ldquo;Return flight booking&rdquo; below.
+          and click a sample button. No upload needed.
         </p>
       </div>
 
       <ul className="flex flex-col gap-3">
         {docs.map((doc) => (
-          <li key={doc.id}>
+          <li key={doc.id} id={`doc-${doc.id}`} className="scroll-mt-6">
             <Card size="sm">
               <CardContent className="flex gap-3">
                 <Checkbox
@@ -116,7 +107,7 @@ export function Checklist() {
                   >
                     Official source
                   </a>
-                  <DocumentCheck docId={doc.id} visaType={visaType} />
+                  <DocumentCheck docId={doc.id} visaType={visaType} samples={doc.samples} />
                 </div>
               </CardContent>
             </Card>

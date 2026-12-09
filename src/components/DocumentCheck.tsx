@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { VisaType } from "@/data/visaRules";
+import type { DocumentRule, VisaType } from "@/data/visaRules";
 import type { CheckResult, Verdict } from "@/lib/checkDocument";
 
 const MAX_BYTES = 4 * 1024 * 1024; // same limit as the server
@@ -25,9 +25,37 @@ const VERDICT_LABEL: Record<
   unreadable: { text: "Could not read", variant: "outline" },
 };
 
-export function DocumentCheck({ docId, visaType }: { docId: string; visaType: VisaType }) {
+function platformError(status: number): string {
+  if (status === 413) return "The file is too large for the server. Try a smaller image.";
+  if (status === 504) return "The AI took too long to answer. Please try again.";
+  return `The server returned an error (${status}). Please try again.`;
+}
+
+export function DocumentCheck({
+  docId,
+  visaType,
+  samples,
+}: {
+  docId: string;
+  visaType: VisaType;
+  samples?: DocumentRule["samples"];
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ status: "idle" });
+
+  // Loads a sample from our own site and runs the exact same check as an upload,
+  // so the demo proves the real flow, not a shortcut.
+  async function checkSample(url: string) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      const name = url.split("/").pop() ?? "sample.png";
+      await check(new File([blob], name, { type: blob.type || "image/png" }));
+    } catch {
+      setState({ status: "error", message: "Could not load the sample file. Please try again." });
+    }
+  }
 
   async function check(file: File) {
     // Check size in the browser first: instant feedback, no wasted upload.
@@ -44,13 +72,23 @@ export function DocumentCheck({ docId, visaType }: { docId: string; visaType: Vi
 
     try {
       const response = await fetch("/api/check", { method: "POST", body });
-      const data = await response.json();
-      if (!response.ok) {
-        setState({ status: "error", message: data.error ?? "Something went wrong." });
-      } else {
+
+      // Our API always answers in JSON. If the hosting platform fails first
+      // (crash, timeout, upload too big), it sends a plain error page instead.
+      let data: { error?: string; result?: CheckResult } = {};
+      try {
+        data = await response.json();
+      } catch {
+        // not JSON: keep `data` empty and report the status code below
+      }
+
+      if (response.ok && data.result) {
         setState({ status: "done", fileName: file.name, result: data.result });
+      } else {
+        setState({ status: "error", message: data.error ?? platformError(response.status) });
       }
     } catch {
+      // fetch itself failed: the request never reached the server
       setState({ status: "error", message: "Network error. Check your connection and try again." });
     } finally {
       if (inputRef.current) inputRef.current.value = ""; // allow re-checking the same file
@@ -69,15 +107,36 @@ export function DocumentCheck({ docId, visaType }: { docId: string; visaType: Vi
           if (file) check(file);
         }}
       />
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-fit"
-        disabled={state.status === "checking"}
-        onClick={() => inputRef.current?.click()}
-      >
-        {state.status === "checking" ? "Checking…" : "Check a file with AI"}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={state.status === "checking"}
+          onClick={() => inputRef.current?.click()}
+        >
+          {state.status === "checking" ? "Checking…" : "Check a file with AI"}
+        </Button>
+
+        {samples && samples.length > 0 && (
+          <>
+            <span className="text-xs text-muted-foreground">or try a sample:</span>
+            {samples.map((sample) => (
+              <Button
+                key={sample.url}
+                variant="secondary"
+                size="sm"
+                disabled={state.status === "checking"}
+                onClick={() => checkSample(sample.url)}
+              >
+                {sample.label.en}
+                <span className="text-muted-foreground">
+                  ({sample.expected === "pass" ? "should pass" : "should fail"})
+                </span>
+              </Button>
+            ))}
+          </>
+        )}
+      </div>
 
       {state.status === "error" && <p className="text-xs text-destructive">{state.message}</p>}
 
