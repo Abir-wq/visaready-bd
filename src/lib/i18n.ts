@@ -71,8 +71,6 @@ export const ui = {
     bn: "যাচাই চলছে… (এক মিনিট পর্যন্ত লাগতে পারে)",
   },
   orTrySample: { en: "or try a sample:", bn: "অথবা নমুনা দিয়ে দেখুন:" },
-  shouldPass: { en: "(should pass)", bn: "(পাস করার কথা)" },
-  shouldFail: { en: "(should fail)", bn: "(ফেল করার কথা)" },
   aiCanBeWrong: {
     en: "AI can make mistakes. Always compare with the official source.",
     bn: "AI ভুল করতে পারে। সবসময় দাপ্তরিক সূত্রের সাথে মিলিয়ে নিন।",

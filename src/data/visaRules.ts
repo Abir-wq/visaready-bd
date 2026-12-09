@@ -19,6 +19,7 @@ export type DocumentRule = {
   };
   sourceUrl: string;
   // Fake, clearly labelled files so anyone can test the AI check in one click.
+  // `expected` is the right verdict, kept for testing; it is not shown to users.
   samples?: { label: Text; url: string; expected: "pass" | "fail" }[];
 };
 

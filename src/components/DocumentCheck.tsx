@@ -140,9 +140,6 @@ export function DocumentCheck({
                 onClick={() => checkSample(sample.url)}
               >
                 {sample.label[lang]}
-                <span className="text-muted-foreground">
-                  {sample.expected === "pass" ? ui.shouldPass[lang] : ui.shouldFail[lang]}
-                </span>
               </Button>
             ))}
           </>
